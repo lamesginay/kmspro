@@ -1,0 +1,164 @@
+<%- include('../partials/header', { title: 'Manage Users', page: 'admin' }) %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="/admin">Admin</a> <span>›</span> Users</div>
+    <h1>👥 Manage Users</h1>
+  </div>
+  <a href="/admin" class="btn btn-outline btn-sm">← Back to Admin</a>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ── Users table ─────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header"><h3>All Users (<%= users.length %>)</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last Login</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u => { %>
+          <%
+            const safeUser = JSON.stringify({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              role: u.role,
+              status: u.status
+            });
+          %>
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="avatar avatar-sm" style="background:<%= u.avatar_color||'#0E7490' %>;"><%= u.name[0].toUpperCase() %></div>
+                <div>
+                  <div style="font-weight:500;"><%= u.name %></div>
+                  <div class="text-muted text-sm"><%= u.email %></div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-<%= u.role %>"><%= u.role %></span></td>
+            <td><span class="badge <%= u.status==='active'?'badge-published':'badge-archived' %>"><%= u.status %></span></td>
+            <td class="text-sm text-muted"><%= new Date(u.created_at).toLocaleDateString() %></td>
+            <td class="text-sm text-muted"><%= u.last_login ? new Date(u.last_login).toLocaleDateString() : 'Never' %></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick='openEdit(<%- safeUser %>)'>
+                ✏️ Edit
+              </button>
+              <% if (u.id !== user.id) { %>
+              <form action="/admin/users/<%= u.id %>?_method=DELETE" method="POST"
+                    onsubmit="return confirm('Delete this user? This cannot be undone.');">
+                <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+              </form>
+              <% } else { %>
+                <span class="text-muted text-sm" style="line-height:30px;">(you)</span>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Right panel: Add + Edit forms ──────────────── -->
+  <div>
+
+    <!-- Add user form -->
+    <div class="card mb-4" id="add-user-card">
+      <div class="card-header"><h3>➕ Add New User</h3></div>
+      <div class="card-body">
+        <form action="/admin/users" method="POST" id="add-user-form">
+          <div class="form-group">
+            <label>Full Name <span class="req">*</span></label>
+            <input type="text" name="name" required placeholder="Jane Smith" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Email <span class="req">*</span></label>
+            <input type="email" name="email" required placeholder="jane@company.com" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Password <span class="req">*</span></label>
+            <input type="password" name="password" required placeholder="Min. 6 characters" autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select name="role">
+              <option value="viewer">Viewer — read-only</option>
+              <option value="editor">Editor — create &amp; edit</option>
+              <option value="admin">Admin — full access</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Create User</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit user form (hidden until Edit clicked) -->
+    <div class="card hidden" id="edit-user-card">
+      <div class="card-header">
+        <h3>✏️ Edit User</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeEdit()">✕ Close</button>
+      </div>
+      <div class="card-body">
+        <form id="edit-user-form" action="" method="POST">
+          <div class="form-group">
+            <label>Full Name <span class="req">*</span></label>
+            <input type="text" id="eu-name" name="name" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Email <span class="req">*</span></label>
+            <input type="email" id="eu-email" name="email" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>New Password <small style="font-weight:400;color:var(--text-muted)">(leave blank to keep current)</small></label>
+            <input type="password" name="password" placeholder="New password…" autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="eu-role" name="role">
+              <option value="viewer">Viewer</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="eu-status" name="status">
+              <option value="active">Active</option>
+              <option value="disabled">Disabled</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Save Changes</button>
+            <button type="button" class="btn btn-outline" onclick="closeEdit()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div><!-- /right panel -->
+</div>
+
+<script>
+function openEdit(u) {
+  document.getElementById('add-user-card').classList.add('hidden');
+  document.getElementById('edit-user-card').classList.remove('hidden');
+  document.getElementById('edit-user-form').action = '/admin/users/' + u.id;
+  document.getElementById('eu-name').value   = u.name;
+  document.getElementById('eu-email').value  = u.email;
+  document.getElementById('eu-role').value   = u.role;
+  document.getElementById('eu-status').value = u.status;
+  document.getElementById('edit-user-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeEdit() {
+  document.getElementById('edit-user-card').classList.add('hidden');
+  document.getElementById('add-user-card').classList.remove('hidden');
+}
+</script>
+
+<%- include('../partials/footer') %>

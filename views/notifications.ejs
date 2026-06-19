@@ -1,0 +1,37 @@
+<%- include('partials/header', { title: 'Notifications', page: 'notifications' }) %>
+
+<div class="page-header">
+  <h1>🔔 Notifications</h1>
+</div>
+
+<div class="card" style="max-width:680px;">
+  <% if (notifs.length === 0) { %>
+    <div class="card-body">
+      <div class="empty-state">
+        <div class="empty-icon">🔕</div>
+        <h3>No notifications</h3>
+        <p>You're all caught up!</p>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="card-body" style="padding:0;">
+      <% notifs.forEach(n => { %>
+        <div class="notif-item" style="padding:14px 20px;border-bottom:1px solid var(--border);">
+          <% if (!n.read) { %><div class="notif-dot"></div><% } else { %><div style="width:8px;flex-shrink:0;"></div><% } %>
+          <div style="flex:1;">
+            <div style="font-size:.875rem;<%= !n.read ? 'font-weight:600;' : '' %>">
+              <%= n.type === 'comment' ? '💬' : n.type === 'approved' ? '✅' : '🔍' %>
+              <%= n.message %>
+            </div>
+            <div class="text-muted text-sm" style="margin-top:3px;"><%= new Date(n.created_at).toLocaleString() %></div>
+            <% if (n.ref_id) { %>
+              <a href="/articles/<%= n.ref_id %>" class="btn btn-ghost btn-sm" style="margin-top:6px;padding:3px 0;">View article →</a>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

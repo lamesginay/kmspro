@@ -1,0 +1,123 @@
+<%- include('../partials/header', { title: 'Reports', page: 'admin' }) %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="/admin">Admin</a> <span>›</span> Reports</div>
+    <h1>📊 Knowledge Usage Reports</h1>
+  </div>
+</div>
+
+<!-- Top-level stats -->
+<div class="stats-grid">
+  <div class="stat-card"><span class="stat-icon">📄</span><div class="stat-number"><%= stats.total_articles %></div><div class="stat-label">Total Articles</div></div>
+  <div class="stat-card"><span class="stat-icon">✅</span><div class="stat-number"><%= stats.published %></div><div class="stat-label">Published</div></div>
+  <div class="stat-card"><span class="stat-icon">📝</span><div class="stat-number"><%= stats.drafts %></div><div class="stat-label">Drafts</div></div>
+  <div class="stat-card"><span class="stat-icon">👁</span><div class="stat-number"><%= stats.total_views %></div><div class="stat-label">Total Views</div></div>
+  <div class="stat-card"><span class="stat-icon">💬</span><div class="stat-number"><%= stats.total_comments %></div><div class="stat-label">Comments</div></div>
+  <div class="stat-card"><span class="stat-icon">👥</span><div class="stat-number"><%= stats.total_users %></div><div class="stat-label">Users</div></div>
+</div>
+
+<div class="two-col" style="align-items:start;margin-top:24px;">
+  <div>
+    <!-- Most Viewed Articles -->
+    <div class="card mb-4">
+      <div class="card-header"><h3>🔥 Most Viewed Articles</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Views</th><th>Status</th></tr></thead>
+          <tbody>
+            <% stats.most_viewed.forEach((a, i) => { %>
+              <tr>
+                <td class="text-muted text-sm"><%= i+1 %></td>
+                <td><a href="/articles/<%= a.id %>" style="font-weight:500;"><%= a.title %></a></td>
+                <td class="text-sm"><%= a.author ? a.author.name : '—' %></td>
+                <td><strong><%= a.views %></strong></td>
+                <td><span class="badge badge-<%= a.status === 'pending_review' ? 'pending' : a.status %>" style="font-size:.68rem;"><%= a.status.replace('_',' ') %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- User Activity Report -->
+    <div class="card">
+      <div class="card-header"><h3>👥 User Activity</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Role</th><th>Articles</th><th>Comments</th><th>Last Login</th></tr></thead>
+          <tbody>
+            <% activity.forEach(u => { %>
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="avatar avatar-sm" style="background:<%= u.avatar_color||'#0E7490' %>;"><%= u.name[0].toUpperCase() %></div>
+                    <div>
+                      <div style="font-weight:500;font-size:.875rem;"><%= u.name %></div>
+                      <div class="text-muted text-sm"><%= u.email %></div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge badge-<%= u.role %>" style="font-size:.68rem;"><%= u.role %></span></td>
+                <td><%= u.article_count %></td>
+                <td><%= u.comment_count %></td>
+                <td class="text-muted text-sm"><%= u.last_login ? new Date(u.last_login).toLocaleDateString() : 'Never' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <!-- Articles by Category -->
+    <div class="card mb-4">
+      <div class="card-header"><h3>📂 Articles by Category</h3></div>
+      <div class="card-body">
+        <% const maxCat = stats.by_category.length ? Math.max(...stats.by_category.map(c=>c.count), 1) : 1; %>
+        <% stats.by_category.forEach(c => { %>
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:3px;">
+              <span style="font-weight:500;"><%= c.name %></span>
+              <span class="text-muted"><%= c.count %> articles</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:<%= maxCat > 0 ? Math.round((c.count/maxCat)*100) : 0 %>%"></div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Popular Tags -->
+    <div class="card mb-4">
+      <div class="card-header"><h3>🏷 Top Tags</h3></div>
+      <div class="card-body">
+        <% const maxTag = stats.popular_tags.length ? stats.popular_tags[0].count : 1; %>
+        <% stats.popular_tags.forEach(t => { %>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <a href="/dashboard?tag=<%= encodeURIComponent(t.name) %>" class="badge badge-tag" style="min-width:90px;"><%= t.name %></a>
+            <div class="bar-track"><div class="bar-fill" style="width:<%= Math.round((t.count/maxTag)*100) %>%"></div></div>
+            <span class="text-muted text-sm"><%= t.count %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Recently Updated -->
+    <div class="card">
+      <div class="card-header"><h3>🕐 Recently Updated</h3></div>
+      <div class="card-body" style="padding:0;">
+        <% stats.recent.forEach(a => { %>
+          <a href="/articles/<%= a.id %>" style="display:block;padding:10px 16px;border-bottom:1px solid var(--border);text-decoration:none;">
+            <div class="truncate" style="font-size:.875rem;font-weight:500;color:var(--navy);"><%= a.title %></div>
+            <div class="text-muted text-sm"><%= a.author ? a.author.name : '—' %> · <%= new Date(a.updated_at).toLocaleDateString() %></div>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

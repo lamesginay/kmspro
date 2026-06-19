@@ -1,0 +1,148 @@
+<%- include('../partials/header', { title: article ? 'Edit Article' : 'New Article', page: article ? '' : 'new-article' }) %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="/dashboard">Dashboard</a> <span>›</span> <%= article ? 'Edit Article' : 'New Article' %></div>
+    <h1><%= article ? 'Edit Article' : 'New Article' %></h1>
+  </div>
+  <a href="/dashboard" class="btn btn-outline">← Back</a>
+</div>
+
+<form action="<%= article ? '/articles/' + article.id + '?_method=PUT' : '/articles' %>" method="POST" id="article-form">
+  <div class="two-col" style="grid-template-columns:1fr 260px;align-items:start;">
+    <!-- MAIN -->
+    <div>
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="form-group">
+            <label for="title">Title <span class="req">*</span></label>
+            <input type="text" id="title" name="title" required value="<%= article ? article.title : '' %>" placeholder="e.g. How to set up your development environment" style="font-size:1.1rem;font-weight:600;">
+          </div>
+
+          <div class="form-group">
+            <label>Content <span class="req">*</span></label>
+            <div class="rich-editor">
+              <div class="editor-toolbar">
+                <button type="button" class="editor-btn" onclick="fmt('bold')"><strong>B</strong></button>
+                <button type="button" class="editor-btn" onclick="fmt('italic')"><em>I</em></button>
+                <button type="button" class="editor-btn" onclick="fmt('underline')"><u>U</u></button>
+                <button type="button" class="editor-btn" onclick="fmtBlock('h2')">H2</button>
+                <button type="button" class="editor-btn" onclick="fmtBlock('h3')">H3</button>
+                <button type="button" class="editor-btn" onclick="fmt('insertUnorderedList')">• List</button>
+                <button type="button" class="editor-btn" onclick="fmt('insertOrderedList')">1. List</button>
+                <button type="button" class="editor-btn" onclick="fmtBlock('blockquote')">❝</button>
+                <button type="button" class="editor-btn" onclick="insertCode()">Code</button>
+                <button type="button" class="editor-btn" onclick="insertTable()">Table</button>
+                <button type="button" class="editor-btn" onclick="insertLink()">🔗</button>
+                <button type="button" class="editor-btn" onclick="fmt('removeFormat')">✕ Clear</button>
+              </div>
+              <div id="editor" class="editor-content" contenteditable="true"><%- article ? article.content : '<p>Start writing your article here…</p>' %></div>
+            </div>
+            <input type="hidden" name="content" id="content-hidden">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div>
+      <div class="card mb-4">
+        <div class="card-header"><h3>Publish Settings</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+              <option value="published"      <%= (!article||article.status==='published')      ? 'selected' : '' %>>Published</option>
+              <option value="draft"          <%= (article&&article.status==='draft')          ? 'selected' : '' %>>Draft</option>
+              <option value="pending_review" <%= (article&&article.status==='pending_review') ? 'selected' : '' %>>Submit for Review</option>
+              <option value="archived"       <%= (article&&article.status==='archived')       ? 'selected' : '' %>>Archived</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="category_id">Category</label>
+            <select id="category_id" name="category_id">
+              <option value="">Uncategorized</option>
+              <% categories.forEach(c => { %>
+                <option value="<%= c.id %>" <%= (article&&article.category_id==c.id) ? 'selected' : '' %>><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <% if (article) { %>
+            <div class="form-group">
+              <label for="note">Change note <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
+              <input type="text" id="note" name="note" placeholder="What changed?">
+            </div>
+          <% } %>
+
+          <button type="submit" class="btn btn-primary btn-block"><%= article ? '💾 Save Changes' : '🚀 Publish Article' %></button>
+          <% if (article) { %>
+            <a href="/articles/<%= article.id %>" class="btn btn-ghost btn-block mt-2">Cancel</a>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h3>🏷 Tags</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <input type="text" id="tags-input" name="tags" value="<%= article ? (article.tags||[]).join(', ') : '' %>" placeholder="onboarding, api, hr (comma-separated)">
+            <p class="form-help">Separate tags with commas</p>
+          </div>
+          <div id="tags-preview"></div>
+          <% if (allTags.length > 0) { %>
+            <div class="mt-2" style="display:flex;flex-wrap:wrap;gap:4px;">
+              <% allTags.slice(0,15).forEach(t => { %>
+                <span class="badge badge-tag" style="cursor:pointer;" onclick="addTag('<%= t.name %>')"><%= t.name %></span>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+// Rich text editor
+function fmt(cmd) { document.execCommand(cmd, false, null); }
+function fmtBlock(tag) { document.execCommand('formatBlock', false, tag); }
+function insertCode() {
+  const sel = window.getSelection();
+  const range = sel.getRangeAt(0);
+  const code = document.createElement('code');
+  code.textContent = sel.toString() || 'code here';
+  range.deleteContents();
+  range.insertNode(code);
+}
+function insertTable() {
+  document.execCommand('insertHTML', false, '<table border="1" style="width:100%;border-collapse:collapse;"><tr><th style="padding:6px;background:#f8fafc;border:1px solid #e2e8f0;">Column 1</th><th style="padding:6px;background:#f8fafc;border:1px solid #e2e8f0;">Column 2</th></tr><tr><td style="padding:6px;border:1px solid #e2e8f0;">Data</td><td style="padding:6px;border:1px solid #e2e8f0;">Data</td></tr></table><p></p>');
+}
+function insertLink() {
+  const url = prompt('Link URL:', 'https://');
+  if (url) document.execCommand('createLink', false, url);
+}
+
+// sync content before submit
+document.getElementById('article-form').addEventListener('submit', () => {
+  document.getElementById('content-hidden').value = document.getElementById('editor').innerHTML;
+});
+
+// tags preview
+function renderTags() {
+  const val = document.getElementById('tags-input').value;
+  const tags = val.split(',').map(t=>t.trim()).filter(Boolean);
+  document.getElementById('tags-preview').innerHTML = tags.map(t=>`<span class="badge badge-tag" style="margin:2px;">🏷 ${t}</span>`).join('');
+}
+function addTag(name) {
+  const inp = document.getElementById('tags-input');
+  const tags = inp.value.split(',').map(t=>t.trim()).filter(Boolean);
+  if (!tags.includes(name)) { tags.push(name); inp.value = tags.join(', '); }
+  renderTags();
+}
+document.getElementById('tags-input').addEventListener('input', renderTags);
+renderTags();
+</script>
+
+<%- include('../partials/footer') %>

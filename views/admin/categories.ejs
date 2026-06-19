@@ -1,0 +1,137 @@
+<%- include('../partials/header', { title: 'Manage Categories', page: 'admin' }) %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="/admin">Admin</a> <span>›</span> Categories</div>
+    <h1>📂 Manage Categories</h1>
+  </div>
+  <a href="/admin" class="btn btn-outline btn-sm">← Back to Admin</a>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ── Categories table ───────────────────────────── -->
+  <div class="card">
+    <div class="card-header"><h3>All Categories (<%= categories.length %>)</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Parent</th><th>Description</th><th>Articles</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <% if (categories.length === 0) { %>
+          <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No categories yet. Add one using the form →</td></tr>
+          <% } %>
+          <% categories.forEach(c => { %>
+          <%
+            const safeCat = JSON.stringify({
+              id: c.id,
+              name: c.name,
+              description: c.description || '',
+              parent_id: c.parent_id || ''
+            });
+          %>
+          <tr>
+            <td style="font-weight:500;"><%= c.parent ? '↳ ' : '' %><%= c.name %></td>
+            <td class="text-muted text-sm"><%= c.parent ? c.parent.name : '—' %></td>
+            <td class="text-muted text-sm"><%= c.description || '—' %></td>
+            <td><%= c.count %></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick='openEditCat(<%- safeCat %>)'>
+                ✏️ Edit
+              </button>
+              <form action="/admin/categories/<%= c.id %>?_method=DELETE" method="POST"
+                    onsubmit="return confirm('Delete this category? Articles will become uncategorized.');">
+                <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Right panel: Add + Edit forms ──────────────── -->
+  <div>
+
+    <!-- Add category -->
+    <div class="card mb-4" id="add-cat-card">
+      <div class="card-header"><h3>➕ Add Category</h3></div>
+      <div class="card-body">
+        <form action="/admin/categories" method="POST">
+          <div class="form-group">
+            <label>Name <span class="req">*</span></label>
+            <input type="text" name="name" required placeholder="e.g. Security">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" name="description" placeholder="Short description (optional)">
+          </div>
+          <div class="form-group">
+            <label>Parent Category</label>
+            <select name="parent_id">
+              <option value="">None (top-level)</option>
+              <% allCats.filter(c => !c.parent_id).forEach(c => { %>
+                <option value="<%= c.id %>"><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Add Category</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit category (hidden until Edit clicked) -->
+    <div class="card hidden" id="edit-cat-card">
+      <div class="card-header">
+        <h3>✏️ Edit Category</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeEditCat()">✕ Close</button>
+      </div>
+      <div class="card-body">
+        <form id="edit-cat-form" action="" method="POST">
+          <div class="form-group">
+            <label>Name <span class="req">*</span></label>
+            <input type="text" id="ec-name" name="name" required>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" id="ec-description" name="description" placeholder="Short description">
+          </div>
+          <div class="form-group">
+            <label>Parent Category</label>
+            <select id="ec-parent" name="parent_id">
+              <option value="">None (top-level)</option>
+              <% allCats.filter(c => !c.parent_id).forEach(c => { %>
+                <option value="<%= c.id %>"><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Save Changes</button>
+            <button type="button" class="btn btn-outline" onclick="closeEditCat()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div><!-- /right panel -->
+</div>
+
+<script>
+function openEditCat(c) {
+  document.getElementById('add-cat-card').classList.add('hidden');
+  document.getElementById('edit-cat-card').classList.remove('hidden');
+  document.getElementById('edit-cat-form').action = '/admin/categories/' + c.id;
+  document.getElementById('ec-name').value        = c.name;
+  document.getElementById('ec-description').value = c.description || '';
+  document.getElementById('ec-parent').value      = String(c.parent_id || '');
+  document.getElementById('edit-cat-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeEditCat() {
+  document.getElementById('edit-cat-card').classList.add('hidden');
+  document.getElementById('add-cat-card').classList.remove('hidden');
+}
+</script>
+
+<%- include('../partials/footer') %>

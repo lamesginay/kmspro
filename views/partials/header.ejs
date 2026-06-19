@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' — KMS Pro' : 'KMS Pro' %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+<% if (user) { %>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">📚</div>
+    <span>KMS Pro</span>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Main</div>
+    <a href="/dashboard" class="sidebar-link <%= typeof page !== 'undefined' && page==='dashboard' ? 'active' : '' %>">
+      <span class="icon">🏠</span> Dashboard
+    </a>
+    <a href="/dashboard?sort=views" class="sidebar-link">
+      <span class="icon">🔥</span> Most Viewed
+    </a>
+    <a href="/dashboard?sort=created" class="sidebar-link">
+      <span class="icon">🆕</span> Recently Added
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Content</div>
+    <% if (ROLE_WEIGHT[user.role] >= 2) { %>
+      <a href="/articles/new" class="sidebar-link <%= typeof page !== 'undefined' && page==='new-article' ? 'active' : '' %>">
+        <span class="icon">✍️</span> New Article
+      </a>
+    <% } %>
+    <a href="/dashboard?status=draft" class="sidebar-link">
+      <span class="icon">📝</span> Drafts
+    </a>
+    <a href="/dashboard?status=pending_review" class="sidebar-link">
+      <span class="icon">🔍</span> Pending Review
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Account</div>
+    <a href="/profile" class="sidebar-link <%= typeof page !== 'undefined' && page==='profile' ? 'active' : '' %>">
+      <span class="icon">👤</span> My Profile
+    </a>
+    <a href="/notifications" class="sidebar-link <%= typeof page !== 'undefined' && page==='notifications' ? 'active' : '' %>">
+      <span class="icon">🔔</span> Notifications
+      <% if (unread > 0) { %><span class="badge-count"><%= unread %></span><% } %>
+    </a>
+    <% if (ROLE_WEIGHT[user.role] >= 3) { %>
+      <a href="/admin" class="sidebar-link <%= typeof page !== 'undefined' && page==='admin' ? 'active' : '' %>">
+        <span class="icon">⚙️</span> Admin Panel
+      </a>
+    <% } %>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="avatar" style="background:<%= user.avatar_color || '#0E7490' %>;"><%= user.name[0].toUpperCase() %></div>
+    <div class="sidebar-user-info">
+      <div class="sidebar-user-name"><%= user.name %></div>
+      <div class="sidebar-user-role"><%= user.role %></div>
+    </div>
+    <form action="/auth/logout" method="POST" style="margin:0;">
+      <button type="submit" class="sidebar-logout btn-ghost" title="Log out" style="border:none;background:none;cursor:pointer;font-size:16px;">↪</button>
+    </form>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <form class="topbar-search" action="/dashboard" method="GET">
+    <input type="text" name="q" placeholder="Search articles, tags, content..." value="<%= typeof q !== 'undefined' ? q : '' %>">
+  </form>
+  <div class="topbar-actions">
+    <% if (ROLE_WEIGHT[user.role] >= 2) { %>
+      <a href="/articles/new" class="btn btn-primary btn-sm">+ New Article</a>
+    <% } %>
+    <a href="/notifications" class="btn btn-outline btn-sm" style="position:relative;">
+      🔔 <% if (unread > 0) { %><span style="position:absolute;top:-4px;right:-4px;background:var(--amber);color:var(--navy);border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;"><%= unread %></span><% } %>
+    </a>
+  </div>
+</header>
+<% } %>
+
+<main class="<%= user ? 'main-content' : '' %>">
+  <% if (success && success.length) { %>
+    <div class="alert alert-success">✅ <%= success %></div>
+  <% } %>
+  <% if (error && error.length) { %>
+    <div class="alert alert-error">❌ <%= error %></div>
+  <% } %>
+  <% if (info && info.length) { %>
+    <div class="alert alert-info">ℹ️ <%= info %></div>
+  <% } %>

@@ -1,0 +1,241 @@
+<%- include('../partials/header', { title: article.title }) %>
+<%
+function fileIcon(mime) {
+  if (!mime) return '📎';
+  if (mime.startsWith('image/')) return '🖼️';
+  if (mime === 'application/pdf') return '📕';
+  if (mime.includes('word')) return '📘';
+  if (mime.includes('excel') || mime.includes('spreadsheet')) return '📗';
+  if (mime.includes('zip')) return '📦';
+  return '📄';
+}
+function formatSize(b) {
+  if (!b) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(1) + ' MB';
+}
+%>
+
+<div class="breadcrumb mb-4">
+  <a href="/dashboard">Dashboard</a>
+  <% if (article.category) { %><span>›</span><a href="/dashboard?category_id=<%= article.category.id %>"><%= article.category.name %></a><% } %>
+  <span>›</span><span><%= article.title.length > 50 ? article.title.substring(0,50)+'…' : article.title %></span>
+</div>
+
+<div class="two-col" style="align-items:start;">
+  <!-- MAIN CONTENT -->
+  <div>
+    <!-- Article header -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <span class="badge badge-<%= article.status === 'pending_review' ? 'pending' : article.status %>">
+                <span class="status-dot dot-<%= article.status === 'pending_review' ? 'pending' : article.status %>"></span>
+                <%= article.status.replace('_',' ') %>
+              </span>
+              <% if (article.category) { %><span class="badge badge-category">📂 <%= article.category.name %></span><% } %>
+              <span class="badge" style="background:var(--surface);color:var(--text-muted);">v<%= article.version %></span>
+            </div>
+            <h1 style="font-size:1.6rem;margin-bottom:10px;"><%= article.title %></h1>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--text-muted);font-size:.82rem;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div class="avatar avatar-sm" style="background:<%= article.author?.avatar_color||'#0E7490' %>;"><%= article.author ? article.author.name[0].toUpperCase() : '?' %></div>
+                <span><%= article.author?.name || 'Unknown' %></span>
+              </div>
+              <span>📅 Created <%= new Date(article.created_at).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) %></span>
+              <% if (article.updated_at !== article.created_at) { %>
+                <span>✏️ Updated <%= new Date(article.updated_at).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) %></span>
+              <% } %>
+              <span>👁 <%= article.views %> views</span>
+              <span>💬 <%= comments.length %> comments</span>
+            </div>
+          </div>
+          <% if (canEdit) { %>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="/articles/<%= article.id %>/edit" class="btn btn-outline btn-sm">✏️ Edit</a>
+              <% if (user.role === 'admin' && article.status === 'pending_review') { %>
+                <form action="/articles/<%= article.id %>/approve" method="POST" style="display:inline;">
+                  <button class="btn btn-success btn-sm">✅ Approve</button>
+                </form>
+              <% } %>
+              <form action="/articles/<%= article.id %>?_method=DELETE" method="POST" onsubmit="return confirm('Delete this article permanently?');" style="display:inline;">
+                <button class="btn btn-danger btn-sm">🗑 Delete</button>
+              </form>
+            </div>
+          <% } %>
+        </div>
+
+        <% if ((article.tags||[]).length > 0) { %>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <% article.tags.forEach(t => { %>
+              <a href="/dashboard?tag=<%= encodeURIComponent(t) %>" class="badge badge-tag">🏷 <%= t %></a>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Article body -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="article-view-body"><%- article.content %></div>
+      </div>
+    </div>
+
+    <!-- Attachments -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h3>📎 Attachments (<%= (article.attachments||[]).length %>)</h3>
+        <% if (canEdit) { %>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('attach-form').classList.toggle('hidden')">+ Attach File</button>
+        <% } %>
+      </div>
+      <% if (canEdit) { %>
+        <div class="card-body hidden" id="attach-form" style="border-bottom:1px solid var(--border);">
+          <form action="/articles/<%= article.id %>/attach" method="POST" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="form-group" style="flex:1;margin:0;">
+              <label>File (PDF, Word, Excel, images, ZIP — max 10 MB)</label>
+              <input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg,.gif,.webp,.zip,.csv" style="padding:6px;">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Upload</button>
+          </form>
+        </div>
+      <% } %>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+        <% if ((article.attachments||[]).length === 0) { %>
+          <p class="text-muted text-sm">No attachments yet.</p>
+        <% } else { %>
+          <% article.attachments.forEach(att => { %>
+            <div class="attachment-item">
+              <span class="attachment-icon"><%= fileIcon(att.mimetype) %></span>
+              <div class="attachment-info">
+                <div class="attachment-name">
+                  <a href="/articles/attachments/<%= att.id %>/download" target="_blank" rel="noopener">
+                    <%= att.originalname %>
+                  </a>
+                </div>
+                <div class="attachment-size"><%= formatSize(att.size) %> &middot; uploaded <%= new Date(att.created_at).toLocaleDateString() %></div>
+              </div>
+              <a href="/articles/attachments/<%= att.id %>/download" target="_blank" rel="noopener"
+                 class="btn btn-outline btn-sm" style="flex-shrink:0;">
+                <% if (/^(image\/|application\/pdf)/.test(att.mimetype||'')) { %>👁 Open<% } else { %>⬇ Download<% } %>
+              </a>
+              <% if (canEdit) { %>
+                <form action="/articles/attachments/<%= att.id %>?_method=DELETE" method="POST" onsubmit="return confirm('Remove this attachment?');">
+                  <button class="btn btn-ghost btn-sm" style="color:var(--red);flex-shrink:0;">✕</button>
+                </form>
+              <% } %>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Comments -->
+    <div class="card" id="comments">
+      <div class="card-header"><h3>💬 Discussion (<%= comments.length %>)</h3></div>
+      <div class="card-body">
+        <% if (comments.length === 0) { %>
+          <p class="text-muted text-sm mb-4">Be the first to comment on this article.</p>
+        <% } else { %>
+          <div class="comment-thread mb-4">
+            <% comments.forEach(c => { %>
+              <div class="comment-item">
+                <div class="avatar" style="background:<%= c.author?.avatar_color||'#64748B' %>;"><%= c.author ? c.author.name[0].toUpperCase() : '?' %></div>
+                <div class="comment-body">
+                  <div class="comment-meta">
+                    <strong style="color:var(--navy)"><%= c.author?.name || 'Unknown' %></strong>
+                    <span>·</span>
+                    <span><%= new Date(c.created_at).toLocaleString() %></span>
+                    <% if (user.role === 'admin' || c.user_id === user.id) { %>
+                      <form action="/articles/comments/<%= c.id %>?_method=DELETE" method="POST" onsubmit="return confirm('Delete comment?');" style="margin-left:auto;">
+                        <button class="btn btn-ghost btn-sm" style="color:var(--red);padding:2px 6px;">✕</button>
+                      </form>
+                    <% } %>
+                  </div>
+                  <div class="comment-text"><%= c.content %></div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <!-- Add comment form -->
+        <form action="/articles/<%= article.id %>/comments" method="POST">
+          <div class="form-group">
+            <label for="comment-content">Add a comment</label>
+            <textarea id="comment-content" name="content" required placeholder="Share your thoughts, corrections, or questions…" style="min-height:80px;"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div>
+    <!-- Version history -->
+    <div class="card mb-4">
+      <div class="card-header"><h3>🕐 Version History</h3></div>
+      <div class="card-body">
+        <% versions.slice(0, 10).forEach((v, i) => { %>
+          <div class="version-item">
+            <div class="version-dot <%= i === 0 ? 'current' : '' %>"></div>
+            <div style="flex:1;">
+              <div style="font-size:.85rem;font-weight:600;color:var(--navy);">v<%= v.version %> <% if(i===0){%><span class="badge badge-published" style="font-size:.65rem;">Current</span><%}%></div>
+              <div class="version-meta"><%= v.note || 'Updated' %></div>
+              <div class="version-meta">by <%= v.author_name %></div>
+              <div class="version-meta"><%= new Date(v.created_at).toLocaleString() %></div>
+              <% if (canEdit && i > 0) { %>
+                <form action="/articles/<%= article.id %>/restore/<%= v.id %>" method="POST" onsubmit="return confirm('Restore to v<%= v.version %>?');" style="margin-top:4px;">
+                  <button class="btn btn-outline btn-sm">↩ Restore</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+        <% if (versions.length > 10) { %>
+          <p class="text-muted text-sm"><%= versions.length - 10 %> more versions</p>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Article info card -->
+    <div class="card">
+      <div class="card-header"><h3>ℹ️ Article Info</h3></div>
+      <div class="card-body">
+        <table style="font-size:.82rem;">
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;width:40%;">Author</td><td style="border:none;"><%= article.author?.name %></td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;">Role</td><td style="border:none;"><span class="badge badge-<%= article.author?.role %>"><%= article.author?.role %></span></td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;">Version</td><td style="border:none;">v<%= article.version %></td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;">Views</td><td style="border:none;"><%= article.views %></td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;">Created</td><td style="border:none;"><%= new Date(article.created_at).toLocaleDateString() %></td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-muted);border:none;">Updated</td><td style="border:none;"><%= new Date(article.updated_at).toLocaleDateString() %></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fileIcon(mime) {
+  if (!mime) return '📎';
+  if (mime.startsWith('image/')) return '🖼️';
+  if (mime === 'application/pdf') return '📕';
+  if (mime.includes('word')) return '📘';
+  if (mime.includes('excel') || mime.includes('spreadsheet')) return '📗';
+  if (mime.includes('powerpoint') || mime.includes('presentation')) return '📙';
+  if (mime.includes('zip')) return '📦';
+  return '📄';
+}
+function formatSize(b) {
+  if (!b) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(1) + ' MB';
+}
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,42 @@
+<%- include('../partials/header', { title: 'Register' }) %>
+
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="brand-icon">📚</div>
+      <h1>Create Account</h1>
+      <p>Join your team's knowledge base</p>
+    </div>
+
+    <% if (error && error.length) { %>
+      <div class="alert alert-error">❌ <%= error %></div>
+    <% } %>
+
+    <form action="/auth/register" method="POST">
+      <div class="form-group">
+        <label for="name">Full name <span class="req">*</span></label>
+        <input type="text" id="name" name="name" required autofocus placeholder="Jane Smith">
+      </div>
+      <div class="form-group">
+        <label for="email">Email <span class="req">*</span></label>
+        <input type="email" id="email" name="email" required placeholder="jane@company.com">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Password <span class="req">*</span></label>
+          <input type="password" id="password" name="password" required placeholder="Min. 6 characters">
+        </div>
+        <div class="form-group">
+          <label for="confirm">Confirm password <span class="req">*</span></label>
+          <input type="password" id="confirm" name="confirm" required placeholder="Repeat password">
+        </div>
+      </div>
+      <p class="form-help mb-4">New accounts are created as <strong>Viewer</strong>. An admin can upgrade your role.</p>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+    </form>
+
+    <p class="auth-foot">Already have an account? <a href="/auth/login">Sign in</a></p>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
